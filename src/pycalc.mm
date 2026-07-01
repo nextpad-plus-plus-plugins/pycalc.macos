@@ -256,77 +256,32 @@ void cmdToggleEnabled() {
 
 }  // namespace
 
-// ── About dialog (programmatic AppKit) ───────────────────────────────────────
-@interface PyCalcAbout : NSObject <NSWindowDelegate>
-@property(nonatomic, strong) NSWindow *window;
-@end
-@implementation PyCalcAbout
-- (void)run {
-    NSRect rc = NSMakeRect(0, 0, 460, 250);
-    self.window = [[NSWindow alloc] initWithContentRect:rc
-        styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable)
-          backing:NSBackingStoreBuffered defer:NO];
-    self.window.title = @"About pycalc";
-    self.window.delegate = self;
-    [self.window setReleasedWhenClosed:NO];
-    NSView *v = self.window.contentView;
-
-    NSTextField *title = [NSTextField labelWithString:@"pycalc (macOS)"];
-    title.font = [NSFont boldSystemFontOfSize:15];
-    title.frame = NSMakeRect(20, 206, 420, 22);
-    title.alignment = NSTextAlignmentCenter;
-    [v addSubview:title];
-
-    NSString *pyLine = pyembed::isReady()
-        ? [NSString stringWithFormat:@"Embedded Python %s\n%s",
-              pyembed::pythonVersion().c_str(), pyembed::loadedLibraryPath().c_str()]
-        : @"Embedded Python: not yet loaded (loads on first use).";
-    NSTextField *py = [NSTextField wrappingLabelWithString:pyLine];
-    py.frame = NSMakeRect(20, 150, 420, 48);
-    py.alignment = NSTextAlignmentCenter;
-    py.textColor = [NSColor secondaryLabelColor];
-    py.font = [NSFont systemFontOfSize:11];
-    [v addSubview:py];
-
-    NSTextField *desc = [NSTextField wrappingLabelWithString:
-        @"A live Python calculator. With pycalc enabled, press Enter to evaluate "
-         "the line you just finished; the result is printed below. Variables "
-         "persist across lines (x = 10  ⏎  then  x * 2  ⏎  →  20). "
-         "Use \"Evaluate selection\" to run a selected block."];
-    desc.frame = NSMakeRect(30, 78, 400, 70);
-    desc.alignment = NSTextAlignmentCenter;
-    [v addSubview:desc];
-
-    NSButton *gh = [NSButton buttonWithTitle:@"Project on GitHub"
-                                      target:self action:@selector(openGitHub:)];
-    gh.bezelStyle = NSBezelStyleInline;
-    gh.bordered = NO;
-    gh.attributedTitle = [[NSAttributedString alloc] initWithString:@"Project on GitHub"
-        attributes:@{ NSForegroundColorAttributeName: [NSColor linkColor],
-                      NSUnderlineStyleAttributeName: @(NSUnderlineStyleSingle) }];
-    gh.frame = NSMakeRect(150, 46, 160, 20);
-    [v addSubview:gh];
-
-    NSButton *close = [NSButton buttonWithTitle:@"Close" target:self action:@selector(closeIt:)];
-    close.frame = NSMakeRect(370, 12, 76, 30);
-    close.keyEquivalent = @"\r";
-    [v addSubview:close];
-
-    [self.window center];
-    [NSApp runModalForWindow:self.window];
-    [self.window orderOut:nil];
-}
-- (void)openGitHub:(id)s {
-    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/pycalc-plugin"]];
-}
-- (void)closeIt:(id)s { [NSApp stopModal]; }
-- (void)windowWillClose:(NSNotification *)n { [NSApp stopModal]; }
-@end
-
+// ── About — native NSAlert (macOS style) ─────────────────────────────────────
 static void cmdAbout() {
     @autoreleasepool {
-        PyCalcAbout *c = [[PyCalcAbout alloc] init];
-        [c run];
+        NSString *pyLine = pyembed::isReady()
+            ? [NSString stringWithFormat:@"Embedded Python: %s (loaded)", pyembed::pythonVersion().c_str()]
+            : @"Embedded Python: loads on first use.";
+        NSAlert *a = [[NSAlert alloc] init];
+        a.alertStyle = NSAlertStyleInformational;
+        a.messageText = @"pycalc";
+        a.informativeText = [NSString stringWithFormat:
+            @"pycalc for Notepad++ (macOS port)\n"
+            @"Version 1.0.0\n\n"
+            @"A live Python calculator. Press Enter to evaluate the line you just "
+            @"finished; the result is printed on the next line. Variables and imports "
+            @"persist across lines.\n\n"
+            @"Features:\n"
+            @"- Evaluate the current line on Enter (toggle with \"Enabled\")\n"
+            @"- \"Evaluate selection\" runs the selected block\n"
+            @"- Persistent interpreter — state carries across lines\n\n"
+            @"%@\n\n"
+            @"Original Windows plugin: pycalc (Apache-2.0)\n"
+            @"macOS port by Andrey Letov\n"
+            @"Project home: https://github.com/nextpad-plus-plus-plugins/pycalc.macos",
+            pyLine];
+        [a addButtonWithTitle:@"OK"];
+        [a runModal];
     }
 }
 
